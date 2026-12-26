@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Needlepoint Matte Maker</title>
+<meta name="description" content="Free tool for needlepoint finishers: photograph your canvas on a printable frame sheet, trace the stitched area, and get a true-size printable PDF with front and back matte outlines. Runs entirely in your browser; photos never leave your device.">
+<meta name="theme-color" content="#c2255c"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Matte Maker">
+<meta property="og:title" content="Needlepoint Matte Maker"><meta property="og:description" content="Photo in, true-size printable matte outlines out. Free, private, no install.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%A7%B5%3C/text%3E%3C/svg%3E">
+<style>
+:root{--bg:#fbfaf8;--fg:#222;--mut:#6b6b6b;--card:#f0ede8;--acc:#c2255c;--bd:#d8d3cb;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1c1b1a;--fg:#eee;--mut:#a09b94;--card:#2a2826;--acc:#ff6b9a;--bd:#3d3a36}}
+:root[data-theme="dark"]{--bg:#1c1b1a;--fg:#eee;--mut:#a09b94;--card:#2a2826;--acc:#ff6b9a;--bd:#3d3a36}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;padding:14px;max-width:640px;margin:auto}
+h1{font-size:1.3rem;margin:4px 0 2px}p.s{color:var(--mut);margin:0 0 12px;font-size:.9rem}
+#msg{background:var(--card);border-left:4px solid var(--acc);padding:10px 12px;border-radius:6px;margin:10px 0;font-size:.95rem}
+canvas{width:100%;height:auto;border:1px solid var(--bd);border-radius:8px;display:block;touch-action:manipulation;background:var(--card)}
+.box{background:var(--card);border-radius:10px;padding:12px;margin:12px 0;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.box label{display:flex;flex-direction:column;font-size:.8rem;color:var(--mut);gap:3px}
+.box .w{grid-column:1/-1}
+input,select{font:inherit;padding:8px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--fg);width:100%;box-sizing:border-box}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+button,.btn{font:inherit;font-weight:600;padding:12px 16px;border-radius:8px;border:1px solid var(--acc);background:var(--bg);color:var(--acc);flex:1;text-align:center;cursor:pointer}
+button.p{background:var(--acc);color:#fff}button:disabled{opacity:.4}
+.key{font-size:.85rem;color:var(--mut)}.key b{color:var(--acc)}
+</style></head><body>
+<h1>🧵 Needlepoint Matte Maker</h1>
+<p class="s">Photo in, true-size printable matte outlines out. Free, and your photos never leave your device.</p>
+<details open style="background:var(--card);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:.92rem"><summary style="font-weight:600;cursor:pointer">How it works</summary>
+<ol style="margin:8px 0 4px;padding-left:20px"><li>Tap <b>Step 1</b> to download the frame sheet. Print it at <b>100% / Actual size</b> (not “fit to page”).</li>
+<li>Lay your finished needlepoint inside the window on a plain surface. Photograph the whole sheet from straight above, in even light.</li>
+<li>Choose the photo, then tap the 4 inner corners of the window where the black squares touch it.</li>
+<li>Draw a loop around the stitched area with your finger or mouse. It doesn’t need to be exact: the tool snaps to the real edge. Pinch or scroll to zoom.</li>
+<li>Set the front (smaller) and back (larger) margins, then download the PDF. Print at 100% and check the 1-inch and 2 cm squares with a ruler before cutting.</li></ol>
+<p style="margin:6px 0 0;color:var(--mut)">Tips: pale canvas on white paper works, but a coloured sheet under the canvas helps the edge stand out. If the outline runs wide or narrow, adjust the snap range or sensitivity sliders.</p></details>
+<div class="row"><label class="btn p">Choose photo<input id="file" type="file" accept="image/*" hidden></label><button id="redo">Redo corners</button></div><button id="fr" style="width:100%;margin-top:8px">Step 1: Get the frame sheet to print</button>
+<div id="msg">First print the frame sheet at 100% (button below). Lay your canvas inside its window, photograph the whole sheet from straight above, then choose that photo.</div>
+<div id="vp" style="overflow:hidden;border:1px solid var(--bd);border-radius:8px;touch-action:none;background:var(--card)"><canvas id="cv" width="400" height="300" style="border:0;border-radius:0;touch-action:none;transform-origin:0 0"></canvas></div>
+<div class="row" style="margin:6px 0"><button id="zo" style="padding:8px">−</button><button id="zi" style="padding:8px">＋</button><button id="zf" style="padding:8px">Fit</button><button id="pm" style="padding:8px">✋ Pan: off</button></div>
+<p class="key">Pinch or scroll to zoom. Two fingers pan (mouse: Shift-drag or right-drag), or turn on Pan to drag with one finger.</p>
+<p class="key"><b>Pink solid</b> = front matte (smaller). <b style="color:#1a8cff">Blue dashed</b> = back matte (larger).</p>
+<div class="box">
+<label class="w">Reference object<select id="ref"><option value="frame">Printed frame sheet (recommended)</option><option value="card">Credit card (85.6 × 54 mm)</option><option value="custom">Custom size (mm)</option></select></label>
+<label id="cw" hidden>Width mm<input id="rw" type="number" value="100"></label><label id="ch" hidden>Height mm<input id="rh" type="number" value="100"></label>
+<label>Front matte margin (in)<input id="fo" type="number" step="0.0625" value="0.125"></label>
+<label>Back matte margin (in)<input id="bo" type="number" step="0.0625" value="0.25"></label>
+<label>Paper<select id="paper"><option value="l">US Letter</option><option value="a4">A4</option></select></label>
+<label>Edge snap range (mm)<input id="snap" type="range" min="0" max="20" value="12"></label>
+<label>Edge sensitivity<input id="thr" type="range" min="10" max="120" value="45"></label>
+</div>
+<button id="dl" class="p" disabled style="width:100%">Download printable PDF</button>
+<p id="altp" class="key" hidden><a id="alt" target="_blank" rel="noopener">Download didn’t start? Open the PDF in a new tab.</a></p>
+<p class="key">Print at 100% (“Actual size”). Check the 1-inch and 2 cm squares on the page with a ruler.</p>
+<script>
+const $=id=>document.getElementById(id),cv=$("cv"),cx=cv.getContext("2d",{willReadFrequently:true});
+const st={step:0,pts:[]},msg=t=>$("msg").textContent=t;
+function hom(P,Q){const A=[];for(let i=0;i<4;i++){const[x,y]=P[i],[u,v]=Q[i];A.push([x,y,1,0,0,0,-u*x,-u*y,u],[0,0,0,x,y,1,-v*x,-v*y,v])}
+for(let i=0;i<8;i++){let m=i;for(let r=i+1;r<8;r++)if(Math.abs(A[r][i])>Math.abs(A[m][i]))m=r;[A[i],A[m]]=[A[m],A[i]];
+for(let r=0;r<8;r++){if(r==i)continue;const f=A[r][i]/A[i][i];for(let c=i;c<9;c++)A[r][c]-=f*A[i][c]}}
+const h=A.map((r,i)=>r[8]/r[i]);h.push(1);return h}
+const ap=(h,x,y)=>{const w=h[6]*x+h[7]*y+1;return[(h[0]*x+h[1]*y+h[2])/w,(h[3]*x+h[4]*y+h[5])/w]};
+function dt(on,W,H){const D=new Float32Array(W*H);for(let i=0;i<D.length;i++)D[i]=on[i]?0:1e9;
+for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;let v=D[i];if(x>0)v=Math.min(v,D[i-1]+3);if(y>0){v=Math.min(v,D[i-W]+3);if(x>0)v=Math.min(v,D[i-W-1]+4);if(x<W-1)v=Math.min(v,D[i-W+1]+4)}D[i]=v}
+for(let y=H-1;y>=0;y--)for(let x=W-1;x>=0;x--){const i=y*W+x;let v=D[i];if(x<W-1)v=Math.min(v,D[i+1]+3);if(y<H-1){v=Math.min(v,D[i+W]+3);if(x<W-1)v=Math.min(v,D[i+W+1]+4);if(x>0)v=Math.min(v,D[i+W-1]+4)}D[i]=v}
+return D}
+function grow(m,d){const{W,H}=st,o=new Uint8Array(m.length);if(d>=0){const D=dt(m,W,H);for(let i=0;i<o.length;i++)o[i]=D[i]<=d*3}
+else{const D=dt(m.map(v=>1-v),W,H);for(let i=0;i<o.length;i++)o[i]=D[i]>-d*3}return o}
+function flood(ok,starts){const{W,H}=st,r=new Uint8Array(W*H),s=[];for(const i of starts)if(ok[i]&&!r[i]){r[i]=1;s.push(i)}
+while(s.length){const i=s.pop(),x=i%W;for(const j of[x>0?i-1:-1,x<W-1?i+1:-1,i>=W?i-W:-1,i<W*H-W?i+W:-1])if(j>=0&&ok[j]&&!r[j]){r[j]=1;s.push(j)}}return r}
+function trace(m){const{W,H}=st;const s=m.indexOf(1);if(s<0)return[];const dx=[1,1,0,-1,-1,-1,0,1],dy=[0,1,1,1,0,-1,-1,-1];
+let x=s%W,y=s/W|0,d=0;const sx=x,sy=y,p=[];
+for(let n=0;n<4*W*H;n++){p.push([x,y]);let f=0;for(let k=0;k<8;k++){const e=(d+5+k)%8,nx=x+dx[e],ny=y+dy[e];
+if(nx>=0&&ny>=0&&nx<W&&ny<H&&m[ny*W+nx]){x=nx;y=ny;d=e;f=1;break}}if(!f||(x==sx&&y==sy))break}return p}
+function smooth(p,k,n){p=p.filter((_,i)=>i%2==0);for(let t=0;t<n;t++){const L=p.length;p=p.map((_,i)=>{let x=0,y=0;for(let j=-k;j<=k;j++){const q=p[(i+j+L)%L];x+=q[0];y+=q[1]}return[x/(2*k+1),y/(2*k+1)]})}return p}
+const refDims=()=>{const v=$("ref").value;return v=="frame"?[165.1,228.6]:v=="card"?[85.6,53.98]:[+$("rw").value||100,+$("rh").value||100]};
+$("ref").onchange=()=>{const c=$("ref").value=="custom";$("cw").hidden=$("ch").hidden=!c;reset()};
+$("file").onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image(),u=URL.createObjectURL(f);
+im.onload=()=>{const k=Math.min(1,1200/Math.max(im.width,im.height));cv.width=im.width*k|0;cv.height=im.height*k|0;
+cx.drawImage(im,0,0,cv.width,cv.height);st.src=cx.getImageData(0,0,cv.width,cv.height);URL.revokeObjectURL(u);reset()};im.src=u};
+function reset(){if(!st.src)return;resetView();cv.width=st.src.width;cv.height=st.src.height;st.step=1;st.pts=[];st.px=st.seed=st.trace=null;$("dl").disabled=true;
+msg($("ref").value=="frame"?"Tap the 4 inner corners of the window, where the black corner squares touch it. Any order.":"Tap the 4 corners of your reference card, in any order.");draw()}
+$("redo").onclick=reset;
+function draw(){const lw=Math.max(2,cv.width/300)/Math.max(1,view.z);
+if(st.step<2){cx.putImageData(st.src,0,0);cx.fillStyle="#e0245e";st.pts.forEach(([x,y])=>{cx.beginPath();cx.arc(x,y,lw*2.5,0,7);cx.fill()});return}
+cx.putImageData(st.warp,0,0);cx.lineWidth=lw;
+(st.px||[]).forEach((p,k)=>{cx.strokeStyle=k?"#1a8cff":"#e0245e";cx.setLineDash(k?[lw*4,lw*3]:[]);cx.beginPath();p.forEach(([x,y],i)=>i?cx.lineTo(x,y):cx.moveTo(x,y));cx.closePath();cx.stroke()});
+cx.setLineDash([]);const tr=drawing||st.trace;if(tr&&tr.length>1){cx.strokeStyle="#ffd400";cx.globalAlpha=.85;cx.beginPath();tr.forEach(([x,y],i)=>i?cx.lineTo(x,y):cx.moveTo(x,y));cx.stroke();cx.globalAlpha=1}}
+cv.onclick=e=>{return;const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*cv.width/r.width,y=(e.clientY-r.top)*cv.height/r.height;
+if(st.step==1){st.pts.push([x,y]);if(st.pts.length==4)doWarp();else msg(st.pts.length+" of 4 corners set.");draw()}
+};
+function doWarp(){const p=st.pts,sum=p.map(q=>q[0]+q[1]),dif=p.map(q=>q[0]-q[1]);
+const P=[p[sum.indexOf(Math.min(...sum))],p[dif.indexOf(Math.max(...dif))],p[sum.indexOf(Math.max(...sum))],p[dif.indexOf(Math.min(...dif))]];
+let[w,h]=refDims();const top=Math.hypot(P[1][0]-P[0][0],P[1][1]-P[0][1]),left=Math.hypot(P[3][0]-P[0][0],P[3][1]-P[0][1]);
+if((top>left)!=(w>h))[w,h]=[h,w];
+const Q=[[0,0],[w,0],[w,h],[0,h]],F=hom(P,Q),B=hom(Q,P),sw=st.src.width,sh=st.src.height;
+const cs=[[0,0],[sw,0],[sw,sh],[0,sh]].map(c=>ap(F,...c)),xs=cs.map(c=>c[0]),ys=cs.map(c=>c[1]);
+const fr=$("ref").value=="frame",minx=fr?0:Math.max(Math.min(...xs),-1500),miny=fr?0:Math.max(Math.min(...ys),-1500),bw=fr?w:Math.min(Math.max(...xs),1500)-minx,bh=fr?h:Math.min(Math.max(...ys),1500)-miny;
+const S=Math.min(4,(fr?900:700)/Math.max(bw,bh)),W=Math.ceil(bw*S),H=Math.ceil(bh*S);Object.assign(st,{S,minx,miny,W,H});
+const img=cx.createImageData(W,H),valid=new Uint8Array(W*H),sd=st.src.data;
+for(let v=0;v<H;v++)for(let u=0;u<W;u++){const[sx,sy]=ap(B,u/S+minx,v/S+miny),X=Math.round(sx),Y=Math.round(sy),o=(v*W+u)*4;
+if(X>=0&&Y>=0&&X<sw&&Y<sh){const q=(Y*sw+X)*4;img.data[o]=sd[q];img.data[o+1]=sd[q+1];img.data[o+2]=sd[q+2];img.data[o+3]=255;valid[v*W+u]=(!fr||(u>1.5*S&&v>1.5*S&&u<W-1.5*S&&v<H-1.5*S))?1:0}}
+const ring=[[],[],[]];for(let y=0;y<sh;y+=5)for(let x=0;x<sw;x+=5)if(x<sw*.03||y<sh*.03||x>sw*.97||y>sh*.97){const q=(y*sw+x)*4;for(let c=0;c<3;c++)ring[c].push(sd[q+c])}
+if(fr){ring.forEach(a=>a.length=0);for(let y=0;y<H;y+=3)for(let x=0;x<W;x+=3){const e=Math.min(x,y,W-x,H-y)/S;if(e>2&&e<8){const q=(y*W+x)*4;for(let c=0;c<3;c++)ring[c].push(img.data[q+c])}}}st.bg=ring.map(a=>a.sort((x,y)=>x-y)[a.length>>1]);st.warp=img;st.valid=valid;st.bl=st.lab=null;st.step=2;cv.width=W;cv.height=H;resetView();st.px=null;draw();
+msg("Flattened to true scale. Trace around the needlepoint with your finger, staying within a few mm of the stitched edge.")}
+function seg(){const{W,H,warp,valid,bg,S}=st,t=$("thr").value**2,d=warp.data;let m=new Uint8Array(W*H);
+for(let i=0;i<m.length;i++){if(!valid[i])continue;const a=d[i*4]-bg[0],b=d[i*4+1]-bg[1],c=d[i*4+2]-bg[2];m[i]=a*a+b*b+c*c>t}
+const r=3*S;m=grow(grow(m,r),-r);let[sx,sy]=st.seed,best=-1,bd=1e9;
+for(let y=Math.max(0,sy-25);y<Math.min(H,sy+25);y++)for(let x=Math.max(0,sx-25);x<Math.min(W,sx+25);x++)if(m[y*W+x]){const q=(x-sx)**2+(y-sy)**2;if(q<bd){bd=q;best=y*W+x}}
+if(best<0)return null;const comp=flood(m,[best]),inv=comp.map(v=>1-v),bs=[];
+for(let x=0;x<W;x++)bs.push(x,(H-1)*W+x);for(let y=0;y<H;y++)bs.push(y*W,y*W+W-1);
+const out=flood(inv,bs);return out.map(v=>1-v)}
+function run(){if(st.step<2||!(st.seed||st.trace))return;const m=st.trace?segTrace2():null;if(!m){msg("Nothing stitched found there. Tap on the needlepoint or adjust sensitivity.");return}
+const{S,minx,miny,W,H}=st;st.outs=[];st.px=[];let note="",sz=[];
+for(const id of["fo","bo"]){const g=grow(m,(+$(id).value||0)*25.4*S);const p=smooth(trace(g),3,3);st.px.push(p);st.outs.push(p.map(([u,v])=>[u/S+minx,v/S+miny]));
+const xs=p.map(q=>q[0]),ys=p.map(q=>q[1]);if(Math.min(...xs)<3||Math.min(...ys)<3||Math.max(...xs)>W-4||Math.max(...ys)>H-4)note=" Outline reaches the photo edge: retake with more space around the canvas.";
+sz.push(((Math.max(...xs)-Math.min(...xs))/S/25.4).toFixed(2)+" × "+((Math.max(...ys)-Math.min(...ys))/S/25.4).toFixed(2)+" in")}
+msg("Front "+sz[0]+", back "+sz[1]+"."+note+" Trace again or tweak settings to adjust.");$("dl").disabled=false;draw()}
+function fill(m,s){const{W,H}=st,inv=flood(m,[s]).map(v=>1-v),bs=[];for(let x=0;x<W;x++)bs.push(x,(H-1)*W+x);for(let y=0;y<H;y++)bs.push(y*W,y*W+W-1);return flood(inv,bs).map(v=>1-v)}
+function blur(d,W,H,r){const n=W*H,o=new Float32Array(n*3),t=new Float32Array(n*3),cl=(v,m)=>v<0?0:v>m?m:v;
+for(let c=0;c<3;c++){for(let y=0;y<H;y++){let s=0;for(let x=-r;x<=r;x++)s+=d[(y*W+cl(x,W-1))*4+c];for(let x=0;x<W;x++){t[(y*W+x)*3+c]=s/(2*r+1);s+=d[(y*W+cl(x+r+1,W-1))*4+c]-d[(y*W+cl(x-r,W-1))*4+c]}}
+for(let x=0;x<W;x++){let s=0;for(let y=-r;y<=r;y++)s+=t[(cl(y,H-1)*W+x)*3+c];for(let y=0;y<H;y++){o[(y*W+x)*3+c]=s/(2*r+1);s+=t[(cl(y+r+1,H-1)*W+x)*3+c]-t[(cl(y-r,H-1)*W+x)*3+c]}}}return o}
+function segTrace(){const{W,H,S,valid}=st,oc=document.createElement("canvas");oc.width=W;oc.height=H;const o=oc.getContext("2d");o.fillStyle="#fff";o.beginPath();st.trace.forEach(([x,y],i)=>i?o.lineTo(x,y):o.moveTo(x,y));o.closePath();o.fill();
+const dd=o.getImageData(0,0,W,H).data,A=new Uint8Array(W*H);for(let i=0;i<A.length;i++)A[i]=dd[i*4+3]>127?1:0;
+const b=(+$("snap").value)*S;if(b<1){const s0=A.indexOf(1);return s0<0?null:fill(A,s0)}
+if(!st.bl)st.bl=blur(st.warp.data,W,H,Math.max(1,Math.round(.8*S)));const q=st.bl;
+const out=grow(A,b),inn=grow(A,-b),far=grow(A,b+8*S),ring=[[],[],[]];
+for(let i=0;i<A.length;i+=2)if(far[i]&&!out[i]&&valid[i])for(let c=0;c<3;c++)ring[c].push(q[i*3+c]);
+if(ring[0].length<30)return null;const med=a=>a.slice().sort((x,y)=>x-y)[a.length>>1],bg=ring.map(med);
+const dist=i=>Math.hypot(q[i*3]-bg[0],q[i*3+1]-bg[1],q[i*3+2]-bg[2]);
+const ds=ring[0].map((_,j)=>Math.hypot(ring[0][j]-bg[0],ring[1][j]-bg[1],ring[2][j]-bg[2])).sort((x,y)=>x-y),nz=ds[ds.length*.9|0];
+const hist=new Float64Array(112);let N=0,sm=0;for(let i=0;i<A.length;i++)if(out[i]&&!inn[i]&&valid[i]){const k=Math.min(111,dist(i)/4|0);hist[k]++;N++;sm+=k}
+let wB=0,sB=0,mx=-1,best=5;for(let k=0;k<112;k++){wB+=hist[k];if(!wB)continue;const wF=N-wB;if(!wF)break;sB+=k*hist[k];const mB=sB/wB,mF=(sm-sB)/wF,v=wB*wF*(mB-mF)**2;if(v>mx){mx=v;best=k}}
+const t=Math.min(120,Math.max((best+1)*4,20,nz*1.8))*(+$("thr").value/45);
+let m=new Uint8Array(W*H);for(let i=0;i<m.length;i++){if(inn[i])m[i]=1;else if(out[i]&&valid[i])m[i]=dist(i)>t?1:0}
+let r=1.2*S;m=grow(grow(m,r),-r);r=.8*S;m=grow(grow(m,-r),r);let s0=inn.indexOf(1);if(s0<0)s0=A.indexOf(1);if(s0<0||!m[s0])return null;return fill(m,s0)}
+function lab3(q,n){const o=new Float32Array(n*3),f=t=>t>.008856?Math.cbrt(t):7.787*t+16/116,g=c=>(c/=255)>.04045?((c+.055)/1.055)**2.4:c/12.92;
+for(let i=0;i<n;i++){const r=g(q[i*3]),gg=g(q[i*3+1]),b=g(q[i*3+2]),fx=f((.4124*r+.3576*gg+.1805*b)/.95047),fy=f(.2126*r+.7152*gg+.0722*b),fz=f((.0193*r+.1192*gg+.9505*b)/1.08883);
+o[i*3]=(116*fy-16)*.5;o[i*3+1]=500*(fx-fy);o[i*3+2]=200*(fy-fz)}return o}
+function kmeans(X,k){const n=X.length/3,C=[],d2=(i,c)=>(X[i*3]-c[0])**2+(X[i*3+1]-c[1])**2+(X[i*3+2]-c[2])**2;
+C.push([X[(n>>1)*3],X[(n>>1)*3+1],X[(n>>1)*3+2]]);
+while(C.length<k){let bi=0,bd=-1;for(let i=0;i<n;i++){let m=1e9;for(const c of C)m=Math.min(m,d2(i,c));if(m>bd){bd=m;bi=i}}C.push([X[bi*3],X[bi*3+1],X[bi*3+2]])}
+let cnt=[];for(let it=0;it<8;it++){const s=C.map(()=>[0,0,0,0]);for(let i=0;i<n;i++){let bj=0,bd=1e9;C.forEach((c,j)=>{const d=d2(i,c);if(d<bd){bd=d;bj=j}});const t=s[bj];t[0]+=X[i*3];t[1]+=X[i*3+1];t[2]+=X[i*3+2];t[3]++}
+cnt=s.map(t=>t[3]);s.forEach((t,j)=>{if(t[3])C[j]=[t[0]/t[3],t[1]/t[3],t[2]/t[3]]})}return{C,cnt}}
+function dmin(L,n,C){const o=new Float32Array(n);for(let i=0;i<n;i++){let m=1e9;for(const c of C){const d=(L[i*3]-c[0])**2+(L[i*3+1]-c[1])**2+(L[i*3+2]-c[2])**2;if(d<m)m=d}o[i]=Math.sqrt(m)}return o}
+function box1(a,W,H,r){const t=new Float32Array(a.length),o=new Float32Array(a.length),cl=(v,m)=>v<0?0:v>m?m:v;
+for(let y=0;y<H;y++){let s=0;for(let x=-r;x<=r;x++)s+=a[y*W+cl(x,W-1)];for(let x=0;x<W;x++){t[y*W+x]=s/(2*r+1);s+=a[y*W+cl(x+r+1,W-1)]-a[y*W+cl(x-r,W-1)]}}
+for(let x=0;x<W;x++){let s=0;for(let y=-r;y<=r;y++)s+=t[cl(y,H-1)*W+x];for(let y=0;y<H;y++){o[y*W+x]=s/(2*r+1);s+=t[cl(y+r+1,H-1)*W+x]-t[cl(y-r,H-1)*W+x]}}return o}
+function pick(idx,X,max){const st2=Math.max(1,Math.ceil(idx.length/max)),o=[];for(let i=0;i<idx.length;i+=st2)o.push(idx[i]);const F=new Float32Array(o.length*3);o.forEach((p,j)=>{F[j*3]=X[p*3];F[j*3+1]=X[p*3+1];F[j*3+2]=X[p*3+2]});return F}
+function refine(A,snap,bias){const{W,H,S,valid}=st,n=W*H,b=snap*S;
+if(b<1){const s0=A.indexOf(1);return s0<0?null:fill(A,s0)}
+if(!st.bl)st.bl=blur(st.warp.data,W,H,Math.max(1,Math.round(.8*S)));if(!st.lab)st.lab=lab3(st.bl,n);const L=st.lab;
+const out=grow(A,b),inn=grow(A,-b),far=grow(A,b+10*S),ri=[],fi=[];
+for(let i=0;i<n;i++){if(far[i]&&!out[i]&&valid[i])ri.push(i);if(A[i])fi.push(i)}
+if(ri.length<50)return null;const Bs=pick(ri,L,3000),Cb=kmeans(Bs,2).C,bd=dmin(Bs,Bs.length/3,Cb).sort(),tmin=Math.min(18,Math.max(6,1.5*bd[bd.length*.9|0]));
+const Fa=pick(fi,L,5000),da=dmin(Fa,Fa.length/3,Cb),keep=[];for(let i=0;i<da.length;i++)if(da[i]>tmin)keep.push(i);
+if(keep.length<100)return null;const Fs=pick(keep,Fa,4000),km=kmeans(Fs,4),Cf=km.C.filter((_,j)=>km.cnt[j]>.02*Fs.length/3);
+const dB=dmin(L,n,Cb),dF=dmin(L,n,Cf),s0=new Float32Array(n);for(let i=0;i<n;i++)s0[i]=dB[i]-dF[i]+bias;
+const s=box1(box1(s0,W,H,2),W,H,2);let m=new Uint8Array(n);for(let i=0;i<n;i++)m[i]=inn[i]?1:(out[i]&&valid[i]&&s[i]>0?1:0);
+let r=1.2*S;m=grow(grow(m,r),-r);r=.8*S;m=grow(grow(m,-r),r);let sd=inn.indexOf(1);if(sd<0||!m[sd]){sd=-1;for(let i=0;i<n;i++)if(m[i]&&A[i]){sd=i;break}}
+return sd<0?null:fill(m,sd)}
+function segTrace2(){const{W,H}=st,oc=document.createElement("canvas");oc.width=W;oc.height=H;const o=oc.getContext("2d");o.fillStyle="#fff";o.beginPath();st.trace.forEach(([x,y],i)=>i?o.lineTo(x,y):o.moveTo(x,y));o.closePath();o.fill();
+const dd=o.getImageData(0,0,W,H).data,A=new Uint8Array(W*H);for(let i=0;i<A.length;i++)A[i]=dd[i*4+3]>127?1:0;return refine(A,+$("snap").value,(+$("thr").value-45)*.15)}
+function segTraceOld(){const{W,H,S,warp,valid}=st,oc=document.createElement("canvas");oc.width=W;oc.height=H;const o=oc.getContext("2d");o.fillStyle="#fff";o.beginPath();st.trace.forEach(([x,y],i)=>i?o.lineTo(x,y):o.moveTo(x,y));o.closePath();o.fill();
+const dd=o.getImageData(0,0,W,H).data,A=new Uint8Array(W*H);for(let i=0;i<A.length;i++)A[i]=dd[i*4+3]>127?1:0;
+const b=(+$("snap").value)*S;if(b<1){const s0=A.indexOf(1);return s0<0?null:fill(A,s0)}
+const out=grow(A,b),inn=grow(A,-b),d=warp.data,ring=[[],[],[]];
+for(let i=0;i<A.length;i+=3)if(!out[i]&&valid[i])for(let c=0;c<3;c++)ring[c].push(d[i*4+c]);
+const bg=ring[0].length>50?ring.map(a=>a.slice().sort((x,y)=>x-y)[a.length>>1]):st.bg;
+const ds=ring[0].map((_,j)=>Math.hypot(ring[0][j]-bg[0],ring[1][j]-bg[1],ring[2][j]-bg[2])).sort((x,y)=>x-y),t=Math.max(+$("thr").value,(ds.length?ds[ds.length*.9|0]:0)*1.6);
+let m=new Uint8Array(W*H);for(let i=0;i<m.length;i++){if(inn[i])m[i]=1;else if(out[i]&&valid[i])m[i]=Math.hypot(d[i*4]-bg[0],d[i*4+1]-bg[1],d[i*4+2]-bg[2])>t?1:0}
+const r=1.5*S;m=grow(grow(m,r),-r);let s0=inn.indexOf(1);if(s0<0)s0=A.indexOf(1);if(s0<0||!m[s0])return null;return fill(m,s0)}
+const pos=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height]};let drawing=null;
+const vp=$("vp"),view={z:1,x:0,y:0},ptr=new Map();let panMode=false,gest=null,moved=false;
+function applyView(){const w=vp.clientWidth,h=vp.clientHeight;view.x=Math.min(0,Math.max(w*(1-view.z),view.x));view.y=Math.min(0,Math.max(h*(1-view.z),view.y));cv.style.transform="translate("+view.x+"px,"+view.y+"px) scale("+view.z+")"}
+function resetView(){view.z=1;view.x=view.y=0;applyView()}
+function zoomAt(px,py,f){const z=Math.min(10,Math.max(1,view.z*f)),k=z/view.z;view.x=px-(px-view.x)*k;view.y=py-(py-view.y)*k;view.z=z;applyView();if(st.step>0)draw()}
+const loc=e=>{const r=vp.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+vp.addEventListener("wheel",e=>{e.preventDefault();const[x,y]=loc(e);zoomAt(x,y,Math.exp(-e.deltaY*.0015))},{passive:false});
+vp.addEventListener("contextmenu",e=>e.preventDefault());
+vp.addEventListener("pointerdown",e=>{vp.setPointerCapture(e.pointerId);ptr.set(e.pointerId,loc(e));
+if(ptr.size==1){moved=false;const pan=panMode||e.button==1||e.button==2||e.shiftKey;gest={pan,start:loc(e),last:loc(e)};if(!pan&&st.step>=2)drawing=[pos(e)]}
+else{drawing=null;moved=true;const[a,b]=[...ptr.values()];gest={pinch:true,d:Math.hypot(a[0]-b[0],a[1]-b[1])||1,m:[(a[0]+b[0])/2,(a[1]+b[1])/2]};if(st.step>0)draw()}});
+vp.addEventListener("pointermove",e=>{if(!ptr.has(e.pointerId))return;const p=loc(e);ptr.set(e.pointerId,p);
+if(gest&&gest.pinch){if(ptr.size<2)return;const[a,b]=[...ptr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1])||1,m=[(a[0]+b[0])/2,(a[1]+b[1])/2];view.x+=m[0]-gest.m[0];view.y+=m[1]-gest.m[1];gest.d=d/gest.d>0?gest.d:d;zoomAt(m[0],m[1],d/gest.d);gest.d=d;gest.m=m;return}
+if(!gest)return;if(Math.hypot(p[0]-gest.start[0],p[1]-gest.start[1])>6)moved=true;
+if(gest.pan){view.x+=p[0]-gest.last[0];view.y+=p[1]-gest.last[1];gest.last=p;applyView();return}
+if(drawing){const q=pos(e),l=drawing[drawing.length-1];if(Math.hypot(q[0]-l[0],q[1]-l[1])<2)return;drawing.push(q);draw()}});
+function pup(e){if(!ptr.has(e.pointerId))return;ptr.delete(e.pointerId);
+if(gest&&gest.pinch){if(!ptr.size)gest=null;return}
+if(!gest)return;const g=gest,d=drawing;gest=null;drawing=null;if(!g.pan&&!moved&&st.step==1){st.pts.push(pos(e));if(st.pts.length==4)doWarp();else msg(st.pts.length+" of 4 corners set.");draw();return}
+if(g.pan||!d)return;
+if(d.length<8){msg("That was just a tap. Draw a loop all the way around the needlepoint instead.");draw();return}st.trace=d;st.seed=null;run()}
+vp.addEventListener("pointerup",pup);vp.addEventListener("pointercancel",pup);
+$("zi").onclick=()=>zoomAt(vp.clientWidth/2,vp.clientHeight/2,1.5);$("zo").onclick=()=>zoomAt(vp.clientWidth/2,vp.clientHeight/2,1/1.5);$("zf").onclick=()=>{resetView();if(st.step>0)draw()};
+$("pm").onclick=()=>{panMode=!panMode;$("pm").textContent="✋ Pan: "+(panMode?"on":"off");vp.style.cursor=panMode?"grab":""};
+["thr","fo","bo","snap"].forEach(id=>$(id).onchange=run);
+function pdf(){const pg=$("paper").value=="a4"?[210,297]:[215.9,279.4],k=72/25.4,f=n=>n.toFixed(2),M=10,gap=12,refH=48;
+const B=st.outs.map(p=>{const xs=p.map(q=>q[0]),ys=p.map(q=>q[1]),x=Math.min(...xs),y=Math.min(...ys);return{x,y,w:Math.max(...xs)-x,h:Math.max(...ys)-y}});
+const aw=pg[0]-2*M,ah=pg[1]-2*M-refH,side=B[0].w+gap+B[1].w<=aw;let pos,fits;
+if(side){const x0=M+(aw-B[0].w-gap-B[1].w)/2,hm=Math.max(B[0].h,B[1].h),y0=M+(ah-hm)/2;pos=[[x0,y0+(hm-B[0].h)/2],[x0+B[0].w+gap,y0+(hm-B[1].h)/2]];fits=hm<=ah}
+else{const y0=M+(ah-B[0].h-gap-B[1].h)/2;pos=[[M+(aw-B[0].w)/2,y0],[M+(aw-B[1].w)/2,y0+B[0].h+gap]];fits=B[0].w<=aw&&B[1].w<=aw&&B[0].h+gap+B[1].h<=ah}
+if(!fits)msg("Heads up: both outlines don\u2019t fit on one page at this size. Try A4/Letter with smaller margins, or print the page twice.");
+const X=x=>f(x*k),Y=y=>f((pg[1]-y)*k),R=(x,y,w,h)=>X(x)+" "+Y(y+h)+" "+f(w*k)+" "+f(h*k)+" re S\n",T=(x,y,t)=>"BT /F1 9 Tf "+X(x)+" "+Y(y)+" Td ("+t+") Tj ET\n";
+let c="0.75 w\n";st.outs.forEach((p,j)=>{c+=p.map((q,i)=>X(q[0]-B[j].x+pos[j][0])+" "+Y(q[1]-B[j].y+pos[j][1])+(i?" l":" m")).join("\n")+"\nh S\n";c+=T(pos[j][0],Math.max(6,pos[j][1]-2),j?"BACK (larger)":"FRONT (smaller)")});
+const by=pg[1]-M-25.4;c+=R(M,by,25.4,25.4)+R(M+25.4+15,by+5.4,20,20)+T(M,by-2,"1 inch")+T(M+25.4+15,by+3.4,"2 cm");
+c+=T(M+25.4+15+20+10,by+25.4-4,"Print at 100% (Actual size). Check the squares with a ruler.");
+return wrap(c,pg)}
+function wrap(c,pg){const k=72/25.4,f=n=>n.toFixed(2),o=["<</Type/Catalog/Pages 2 0 R>>","<</Type/Pages/Kids[3 0 R]/Count 1>>","<</Type/Page/Parent 2 0 R/MediaBox[0 0 "+f(pg[0]*k)+" "+f(pg[1]*k)+"]/Resources<</Font<</F1 5 0 R>>>>/Contents 4 0 R>>","<</Length "+c.length+">>\nstream\n"+c+"endstream","<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>"];
+let s="%PDF-1.4\n";const off=[];o.forEach((b,i)=>{off.push(s.length);s+=(i+1)+" 0 obj\n"+b+"\nendobj\n"});const x=s.length;
+s+="xref\n0 6\n0000000000 65535 f \n"+off.map(n=>String(n).padStart(10,"0")+" 00000 n \n").join("")+"trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n"+x+"\n%%EOF";return new Blob([s],{type:"application/pdf"})}
+function framePdf(){const pg=$("paper").value=="a4"?[210,297]:[215.9,279.4],k=72/25.4,f=n=>n.toFixed(2),W=165.1,H=228.6,x0=(pg[0]-W)/2,y0=(pg[1]-H)/2,X=x=>f(x*k),Y=y=>f((pg[1]-y)*k);
+const R=(x,y,w,h)=>X(x)+" "+Y(y+h)+" "+f(w*k)+" "+f(h*k)+" re\n",L=(a,b,c,d)=>X(a)+" "+Y(b)+" m "+X(c)+" "+Y(d)+" l S\n",T=(x,y,t)=>"BT /F1 10 Tf "+X(x)+" "+Y(y)+" Td ("+t+") Tj ET\n";
+let c="1.5 w 0 G 0 g\n"+R(x0,y0,W,H)+"S\n";for(const[a,b]of[[-9,-9],[W,-9],[-9,H],[W,H]])c+=R(x0+a,y0+b,9,9)+"f\n";
+c+="0.75 w\n";for(let i=1;i*12.7<W-.1;i++){const l=i%2?4:7,x=x0+i*12.7;c+=L(x,y0,x,y0-l)+L(x,y0+H,x,y0+H+l)}
+for(let i=1;i*12.7<H-.1;i++){const l=i%2?4:7,y=y0+i*12.7;c+=L(x0,y,x0-l,y)+L(x0+W,y,x0+W+l,y)}
+c+=T(x0,y0-14,"FRAME SHEET: print at 100% (Actual size). Place the canvas inside the window.")+T(x0,y0+H+16,"Window is 6.5 x 9 in. Photograph straight down with the whole frame in view.");return wrap(c,pg)}
+function saveBlob(name,blob,ok){try{const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),120000);$("alt").href=u;$("altp").hidden=false;msg(ok)}catch(e){msg("Couldn’t create the file: "+(e.message||e))}}
+$("fr").onclick=()=>saveBlob("needlepoint-frame-sheet.pdf",framePdf(),"Frame sheet saved. Print at 100%, set your canvas in the window, and photograph it.");
+$("dl").onclick=()=>saveBlob("ornament-matte-template.pdf",pdf(),"Saved. Print at 100% and check the 1-inch and 2 cm squares.");
+</script></body></html>
